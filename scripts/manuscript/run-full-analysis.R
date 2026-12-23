@@ -53,6 +53,7 @@ skip_build <- parse_flag("skip-build", FALSE)
 skip_simulation <- parse_flag("skip-simulation", FALSE)
 skip_validation <- parse_flag("skip-validation", FALSE)
 compile_pdf <- parse_flag("compile-pdf", FALSE)
+package_submissions <- compile_pdf || parse_flag("package-submissions", FALSE)
 inference_replicates <- max(1L, as.integer(parse_arg("replicates", "9999")))
 inference_seed <- as.integer(parse_arg("seed", "20260815"))
 validation_outer <- max(1L, as.integer(parse_arg("validation-outer", "250")))
@@ -115,9 +116,11 @@ run_rscript(
 run_rscript(
   file.path(repo_root, "scripts", "manuscript", "write-reproducibility-metadata.R")
 )
-run_rscript(
-  file.path(repo_root, "scripts", "manuscript", "build-submission-packages.R")
-)
+if (package_submissions) {
+  run_rscript(
+    file.path(repo_root, "scripts", "manuscript", "build-submission-packages.R")
+  )
+}
 
 if (compile_pdf) {
   run_command("latexmk", c("-pdf", "main.tex"), wd = file.path(repo_root, "writing", "manuscript"))

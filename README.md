@@ -44,13 +44,15 @@ Run scripts from the repository root.
 - **`R/plot-style.R`** Shared plotting theme and palette helper.
 - **`R/dyadic-bootstrap.R`** Reusable season-stratified pigeonhole weights, tie-aware upper K--S statistics, clustered means, and calendar-block sensitivity helpers.
 
-### Canonical manuscript run
+### Reproduce the analysis
 
-From the repository root, reproduce the frozen-data analysis and compile the working, AOAS, and arXiv documents with:
+Run the frozen-data analysis from the repository root. This command produces the numerical results and figures without requiring manuscript sources or LaTeX.
 
 ```sh
-Rscript scripts/manuscript/run-full-analysis.R --skip-build=true --replicates=9999 --seed=20260815 --validation-outer=250 --validation-inner=399 --compile-pdf=true
+Rscript scripts/manuscript/run-full-analysis.R --skip-build=true --replicates=9999 --seed=20260815 --validation-outer=250 --validation-inner=399
 ```
+
+For an author build, add `--package-submissions=true` to prepare the AOAS and arXiv sources, or `--compile-pdf=true` to prepare the sources and compile all documents. Both options require the working manuscript.
 
 To reacquire the public feeds before analysis, omit `--skip-build=true`; NFL acquisition queries each season's two calendar years and preserves ESPN's actual regular-season identifier. The data contracts enforce NFL starting-year labels with January carryover games, NBA ending-year labels, and NBA franchise matchups so ESPN-tagged All-Star exhibitions cannot enter the regular-season sample.
 
