@@ -52,7 +52,7 @@ From the repository root, reproduce the frozen-data analysis and compile the wor
 Rscript scripts/manuscript/run-full-analysis.R --skip-build=true --replicates=9999 --seed=20260815 --validation-outer=250 --validation-inner=399 --compile-pdf=true
 ```
 
-To reacquire the public feeds before analysis, omit `--skip-build=true`; NFL acquisition queries August through February and preserves ESPN's actual regular-season identifier. The data contracts enforce NFL starting-year labels with January carryover games, NBA ending-year labels, and NBA franchise matchups so ESPN-tagged All-Star exhibitions cannot enter the regular-season sample.
+To reacquire the public feeds before analysis, omit `--skip-build=true`; NFL acquisition queries each season's two calendar years and preserves ESPN's actual regular-season identifier. The data contracts enforce NFL starting-year labels with January carryover games, NBA ending-year labels, and NBA franchise matchups so ESPN-tagged All-Star exhibitions cannot enter the regular-season sample.
 
 The frozen-data run requires the R packages listed in `results/tables/manuscript/session-info.txt`, including `arrow` for the compressed path files. It uses 9,999 common season-stratified dyadic draws with seed 20260815 for PIT, tail, first-crossing, and fixed-clock analyses. The finite-schedule null simulation uses 250 Monte Carlo samples with 399 inner draws. `build-manuscript-artifacts.R` is the sole writer of `manuscript-results.csv` and `inference-results.tex`, which are consumed by every manuscript package.
 

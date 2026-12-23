@@ -347,35 +347,53 @@ compute_nfl_game_seconds_remaining <- function(period_number,
 }
 
 build_nfl_schedule <- function(seasons) {
-  schedule_df <- bind_rows(lapply(seasons, function(season) {
-    season_dates <- sprintf("%d0801-%d0228", season, season + 1L)
-    schedule <- retry_with_backoff(
-      expr_fun = function() get_nfl_schedule(season = season_dates),
-      attempts = 5L,
-      sleep_base = 1,
-      sleep_cap = 8,
-      retry_predicate = is_transient_espn_error
+  # ESPN's date-range scoreboard queries can fail with HTTP 400 even when
+  # calendar-year queries work. Read both years and retain the actual season
+  # identifier so January carryover games remain in their starting-year season.
+  calendar_years <- sort(unique(c(as.integer(seasons), as.integer(seasons) + 1L)))
+  schedule_df <- bind_rows(lapply(calendar_years, function(year) {
+    scoreboard <- espn_get_json(
+      "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard",
+      query = list(dates = as.character(year), limit = 1000)
     )
-    schedule |>
-      filter(
-        slug == "regular-season",
-        as.integer(.data$season) == as.integer(.env$season)
-      ) |>
-      transmute(
+    events <- scoreboard$events %||% list()
+    if (length(events) == 0L || length(events) >= 1000L) {
+      stop("Missing or potentially truncated NFL scoreboard for ", year)
+    }
+    map_dfr(events, function(event) {
+      if (!as.integer(event$season$year) %in% seasons ||
+          !identical(as.integer(event$season$type), 2L)) {
+        return(NULL)
+      }
+      competition <- event$competitions[[1]]
+      competitors <- competition$competitors
+      home <- keep(competitors, ~ identical(.x$homeAway, "home"))
+      away <- keep(competitors, ~ identical(.x$homeAway, "away"))
+      if (length(home) != 1L || length(away) != 1L) {
+        stop("NFL game does not have exactly one home and away team: ", event$id)
+      }
+      home <- home[[1]]
+      away <- away[[1]]
+      overall_record <- function(team) {
+        records <- keep(team$records %||% list(), ~ identical(.x$type, "total"))
+        if (length(records) == 0L) NA_character_ else records[[1]]$summary %||% NA_character_
+      }
+      tibble(
         league = "nfl",
-        season = as.integer(.data$season),
-        game_id = as.character(game_id),
-        game_date = as.character(game_date),
-        schedule_status = as.character(status_name),
-        home_team = home_team_full,
-        away_team = away_team_full,
-        home_team_abbr = home_team_abb,
-        away_team_abbr = away_team_abb,
-        home_record = home_record,
-        away_record = away_record,
-        home_score = safe_num(home_score),
-        away_score = safe_num(away_score)
+        season = as.integer(event$season$year),
+        game_id = as.character(competition$id),
+        game_date = as.character(competition$date),
+        schedule_status = as.character(competition$status$type$name),
+        home_team = home$team$displayName,
+        away_team = away$team$displayName,
+        home_team_abbr = home$team$abbreviation,
+        away_team_abbr = away$team$abbreviation,
+        home_record = overall_record(home),
+        away_record = overall_record(away),
+        home_score = safe_num(home$score),
+        away_score = safe_num(away$score)
       )
+    })
   }))
 
   # ESPN omits the suspended Buffalo-Cincinnati no-contest from date-range
